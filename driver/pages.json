@@ -1,0 +1,11 @@
+{
+  "pages": [
+    { "path": "pages/index", "style": { "navigationBarTitleText": "校途 · 司机工作台" } },
+    { "path": "pages/drive", "style": { "navigationBarTitleText": "接送任务" } }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#194ebf",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f4f7fc"
+  }
+}

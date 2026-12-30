@@ -1,0 +1,96 @@
+<template>
+ <scroll-view style="flex:1">
+  <view class="box">
+   <text class="title">{{ token.length>0 ? '我的班次' : '司机登录' }}</text>
+   <view v-if="token.length==0">
+    <text class="label">调度服务地址</text>
+    <input class="field" v-model="host" placeholder="http://电脑局域网地址:4280"/>
+    <text class="label">司机账号</text>
+    <input class="field" v-model="username" placeholder="请输入账号"/>
+    <text class="label">登录密码</text>
+    <input class="field" v-model="password" :password="true" placeholder="请输入密码"/>
+    <button class="btn" :disabled="busy" @click="login">登录</button>
+   </view>
+   <view v-else>
+    <button class="btn" @click="openPage('/')">全部任务与扫码认定</button>
+    <button class="alt" @click="openPage('/ai')">AI 查询本人任务</button>
+    <text class="label">待执行和运行中</text>
+    <view class="tile" v-for="trip in trips" :key="trip.id" @click="openPage('/trip/'+trip.id)">
+     <text class="name">{{ trip.bus }} · {{ trip.line.name }}</text>
+     <text class="label">{{ display(trip.start) }}　{{ trip.status }}</text>
+    </view>
+    <text class="label" v-if="trips.length==0">暂无待执行任务</text>
+    <button class="alt" @click="refresh">刷新班次</button>
+    <button class="alt" @click="logout">退出登录</button>
+   </view>
+   <text class="error">{{ error }}</text>
+  </view>
+ </scroll-view>
+</template>
+<script setup lang="ts">
+type RouteName = {name:string}
+type LoginUser = {role:string}
+type Trip = {id:number, start:number,bus:string,line:RouteName,status:string}
+type Login = {token:string,user:LoginUser}
+const host=ref('http://127.0.0.1:4280')
+const username=ref(''),password=ref(''),error=ref(''),token=ref('')
+const busy=ref(false)
+const trips=ref<Trip[]>([])
+function display(time:number):string{
+ return new Date(time+28800000).toISOString().substring(0,16).replace('T',' ')
+}
+function logout(){
+ uni.request({url:host.value+'/api/logout',method:'POST',header:{'Authorization':'Bearer '+token.value}})
+ token.value=''
+ uni.removeStorageSync('session')
+ trips.value=[]
+}
+function refresh(){
+ error.value=''
+ uni.request<Trip[]>({
+  url:host.value+'/api/tasks',header:{'Authorization':'Bearer '+token.value},
+  success:r=>{
+   if(r.statusCode!=200){token.value='';uni.removeStorageSync('session');error.value='请重新登录';return}
+   trips.value=r.data!.filter((t:Trip):boolean=>t.status=='进行中'||t.status=='已认定'||t.status=='已分派').reverse()
+  },fail:()=>{error.value='连接调度服务失败，请确认地址'}
+ })
+}
+function login(){
+ if(busy.value)return
+ host.value=host.value.trim()
+ if(host.value.endsWith('/'))host.value=host.value.substring(0,host.value.length-1)
+ if(!host.value.startsWith('http://')&&!host.value.startsWith('https://')){error.value='请填写完整服务地址';return}
+ busy.value=true
+ uni.request<Login>({
+  url:host.value+'/api/login',method:'POST',data:{username:username.value,password:password.value},
+  success:r=>{
+   if(r.statusCode!=200||r.data==null||r.data!.user.role!='driver'){error.value='请检查司机账号和密码';return}
+   token.value=r.data!.token
+   password.value=''
+   uni.setStorageSync('host',host.value)
+   uni.setStorageSync('session',token.value)
+   refresh()
+  },fail:()=>{error.value='服务不可达，检查电脑和手机的网络连接'},complete:()=>{busy.value=false}
+ })
+}
+function openPage(path:string){
+ uni.setStorageSync('target',path)
+ uni.navigateTo({url:'/pages/drive'})
+}
+onShow(()=>{
+ const previous=uni.getStorageSync('host') as string
+ if(previous.length>0)host.value=previous
+ token.value=uni.getStorageSync('session') as string
+ if(token.value.length>0)refresh()
+})
+</script>
+<style>
+.box{padding:22px}.title{font-weight:bold;font-size:26px;color:#122448;margin-top:20px}
+.label{font-size:14px;color:#5f718d;margin-top:18px;margin-bottom:8px}
+.field{height:50px;border-radius:10px;background-color:#ffffff;padding:12px;font-size:16px}
+.btn{background-color:#245fe8;color:#ffffff;margin-top:22px;font-size:16px;border-radius:10px}
+.alt{color:#2454b7;background-color:#ffffff;margin-top:14px;font-size:16px}
+.tile{background-color:#ffffff;border-radius:12px;padding:18px;margin-top:10px}
+.name{color:#193769;font-size:17px;font-weight:bold}
+.error{color:#cc342f;font-size:14px;margin-top:16px}
+</style>

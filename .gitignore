@@ -1,0 +1,13 @@
+node_modules/
+admin/dist/
+driver/unpackage/
+driver/.hbuilderx/
+.env
+data/
+*.log
+*.local
+.env.*
+!.env.example
+
+# Local ECS deployment settings
+/deploy/

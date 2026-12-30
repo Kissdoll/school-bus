@@ -1,0 +1,4 @@
+<script setup lang="ts">
+onLaunch(()=>{console.log('校途司机端启动')})
+</script>
+

@@ -1,0 +1,33 @@
+<template>
+ <web-view id="drive" style="flex:1" :src="url" @message="message" @error="failed"></web-view>
+</template>
+<script setup lang="ts">
+const host=uni.getStorageSync('host') as string
+const path=uni.getStorageSync('target') as string
+const token=uni.getStorageSync('session') as string
+// 片段只交给本地页面脚本，初始化后立即从地址中移除。
+const url=host+'/driver?native=1#'+path+'?access='+token
+function failed(){uni.showToast({title:'无法加载，请检查服务地址',icon:'none'})}
+function reply(data:UTSJSONObject){
+ const el=uni.getElementById('drive') as UniWebViewElement|null
+ el?.evalJS("window.dispatchEvent(new CustomEvent('busNative',{detail:"+JSON.stringify(data)+"}))")
+}
+function message(event:UniWebViewMessageEvent){
+ if(event.detail.data.length==0)return
+ const action=event.detail.data[0].getString('action')
+ if(action=='scan'){
+  uni.scanCode({onlyFromCamera:true,success:r=>{reply({code:r.result})},fail:()=>{uni.showToast({title:'扫码取消或相机不可用',icon:'none'})}})
+ }else if(action=='locate'){
+  uni.getLocation({
+   provider:'system',type:'wgs84',isHighAccuracy:true,
+   success:r=>{reply({lat:r.latitude,lng:r.longitude,accuracy:r.accuracy})},
+   fail:()=>{reply({error:'请在系统设置开启位置权限'})}
+  })
+ }else if(action=='vibrate'){
+  uni.vibrateShort({})
+ }else if(action=='logout'){
+  uni.removeStorageSync('session')
+  uni.navigateBack({})
+ }
+}
+</script>
