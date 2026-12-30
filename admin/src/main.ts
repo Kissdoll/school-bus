@@ -2,10 +2,13 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
-import { phone, key } from './store'
+import { phone, key, pages } from './store'
 import 'leaflet/dist/leaflet.css'
 import './theme.css'
-if (phone && location.search.includes('native=1')) {
+if (pages && !localStorage.getItem(key) && !sessionStorage.getItem(key + ':logout')) {
+  localStorage.setItem(key, phone ? 'driver1' : 'admin')
+}
+if (!pages && phone && location.search.includes('native=1')) {
   const [path, params] = location.hash.split('?')
   const token = new URLSearchParams(params).get('access')
   if (token && /^[a-f0-9]{48}$/.test(token)) {

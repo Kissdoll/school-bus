@@ -10,8 +10,9 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-vue-next'
-import { api, useStore, info, phone, key } from './store'
+import { api, useStore, info, phone, key, pages, driverLink } from './store'
 const store = useStore()
+const homeLink = import.meta.env.BASE_URL
 const ready = ref(false),
   busy = ref(false),
   show = ref(false),
@@ -129,7 +130,7 @@ onMounted(init)
             {{ name === 'admin' ? '调度管理员' : name === 'driver1' ? '周明远' : '林晓峰' }} · {{ name }}
           </button>
         </div>
-        <a class="switch" :href="phone ? '/' : '/driver'"
+        <a class="switch" :href="phone ? homeLink : driverLink"
           ><Monitor v-if="phone" /><Smartphone v-else />{{ phone ? '进入管理端' : '进入司机端' }}</a
         >
       </form>

@@ -2,12 +2,21 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import axios from 'axios'
 declare module 'axios' {
- interface AxiosRequestConfig { silent?: boolean }
+  interface AxiosRequestConfig {
+    silent?: boolean
+  }
 }
 import type { Task, Profile, Person, Bus, Line, Alert, Detail } from '../../shared/model'
-export const phone = location.pathname.startsWith('/driver')
-export const key = phone ? 'driverSession' : 'adminSession'
+export const pages = import.meta.env.MODE === 'pages'
+export const phone = pages
+  ? new URLSearchParams(location.search).has('driver')
+  : location.pathname.startsWith('/driver')
+export const driverLink = pages ? import.meta.env.BASE_URL + '?driver=1' : '/driver'
+export const key = (pages ? 'school-bus:preview:' : '') + (phone ? 'driverSession' : 'adminSession')
 export const api = axios.create({ baseURL: '/api', timeout: 42000 })
+if (import.meta.env.MODE === 'pages') {
+  api.defaults.adapter = async (config) => (await import('../pages/api')).adapter(config)
+}
 export const info = ref('')
 let timer = 0
 export function notify(message: string) {

@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { roads, env } from './platform.ts'
 import { meters, nearest, type Point, type RoadPlan } from '../shared/model.ts'
 import { Problem, requireThat } from './config.ts'
 
 type Roads = { area: number[]; nodes: [number, number][]; links: number[][] }
 type Edge = { to: number; cost: number }
-const data: Roads = JSON.parse(readFileSync(new URL('./wuhan-roads.json', import.meta.url), 'utf8'))
+const data: Roads = roads()
 const vertices = data.nodes.map(([lat, lng]) => ({ lat, lng }))
 const graph: Edge[][] = vertices.map(() => [])
 for (const [direction, weight, ...way] of data.links) {
@@ -109,7 +109,7 @@ export function planLocal(points: Point[]): RoadPlan | null {
 export async function planDrive(points: Point[]): Promise<RoadPlan> {
   const local = planLocal(points)
   if (local) return local
-  const base = process.env.ROUTER_URL?.replace(/\/$/, '') || 'https://routing.openstreetmap.de/routed-car'
+  const base = env.ROUTER_URL?.replace(/\/$/, '') || 'https://routing.openstreetmap.de/routed-car'
   requireThat(points.length <= 60, '在线道路规划最多支持 60 个站点和途经点')
   try {
     const coords = points.map((p) => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';')

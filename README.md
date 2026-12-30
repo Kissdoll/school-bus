@@ -1,5 +1,9 @@
 # 校途 · 校车接送任务管理系统
 
+[在线体验管理端](https://kissdoll.github.io/school-bus/) · [在线体验司机端](https://kissdoll.github.io/school-bus/?driver=1)
+
+GitHub Pages 版打开后自动进入示例账号。用同一浏览器的两个标签页分别打开管理端和司机端，司机选择「模拟扫码认定」后确认班次，再选择「模拟发车」。在管理端「运行监控」查看车辆位置，在「偏离告警」查看偏离与恢复。数据仅保存在当前浏览器，按北京时间每天重新生成。司机端问答使用本地规则，演示数据请勿填写真实个人信息。
+
 在 Windows 上双击 **启动校途.cmd**。首次运行会检查依赖和前端构建，服务启动后打开管理端。保留服务窗口，按 Ctrl+C 停止。默认用 Node.js 24 的内置 SQLite，首启自动建表并导入虚构班次。应用需要联网加载街道底图和调用大模型。
 
 | 入口 | 账号 | 演示密码 |
@@ -63,3 +67,9 @@ npm.cmd start
 路线管理按站点和途经点的顺序规划，编辑时可重新规划。计划路线随任务保存，偏离距离按任务保存的道路路径计算。告警峰值达到当时阈值的两倍时标为严重偏离。车辆归队和管理员完结处置分别记录。
 
 本地路网 `server/wuhan-roads.json` 覆盖武汉示例区域（北纬 30.51–30.57、东经 114.33–114.40）。道路数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。文件包含道路节点、方向和道路权重。区域外或本地无法连通时，后端会将按顺序排列的经纬度发送到 [OSRM 驾车规划服务](https://routing.openstreetmap.de/)，可用环境变量 `ROUTER_URL` 指定兼容服务。在线规划失败时请调整点位或稍后重新规划。规划结果供调度预览，未考虑实时路况和校车专项通行限制。
+
+### GitHub Pages 预览构建
+
+执行 `npm ci` 和 `npm run build:pages`，将 `pages-dist/` 里的静态文件和空文件 `.nojekyll` 发布到 `gh-pages` 分支根目录。项目子路径在 `admin/vite.config.ts` 里设置。GitHub Pages 发布源是该分支，单独推送 main 时需要重新构建和发布。
+
+预览构建使用 `admin/pages/platform.ts` 的浏览器 SQLite 和本地示例数据，正常构建使用 `server/platform.ts` 的 Node.js SQLite。服务器部署包需包含 `server/platform.ts`。演示版的管理端和司机端在同一浏览器内通过 IndexedDB 同步。

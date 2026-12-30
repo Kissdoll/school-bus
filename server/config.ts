@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs'
-if (existsSync('.env')) process.loadEnvFile('.env')
-export const demo = process.env.DEMO !== 'false'
+import { env } from './platform.ts'
+export const demo = env.DEMO !== 'false'
 function option(key: string, fallback: number) {
-  const n = Number(process.env[key] || fallback)
+  const n = Number(env[key] || fallback)
   if (!Number.isSafeInteger(n) || n < 1) throw Error(key + ' 必须为正整数')
   return n
 }

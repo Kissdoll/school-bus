@@ -16,13 +16,14 @@ import {
   type Profile,
 } from '../shared/model.ts'
 import { demo } from './config.ts'
+import { env } from './platform.ts'
 
 const admin: Profile = { id: 1, name: '调度管理员', role: 'admin', username: 'admin', driverId: null }
 export function seed() {
   if (!one('SELECT id FROM accounts')) transaction(populate)
 }
 function populate() {
-  const pass = demo ? 'Bus@2027' : process.env.ADMIN_PASSWORD
+  const pass = demo ? 'Bus@2027' : env.ADMIN_PASSWORD
   if (!pass || pass.length < 8) throw Error('请在 .env 中设置 ADMIN_PASSWORD，至少 8 位')
   run("INSERT INTO accounts(username,secret,role) VALUES('admin',?,'admin')", hash(pass))
   if (!demo) return

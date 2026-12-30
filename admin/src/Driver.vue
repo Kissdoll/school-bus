@@ -17,7 +17,7 @@ import {
   X,
   LogOut,
 } from 'lucide-vue-next'
-import { api, useStore, notify, loadDetail } from './store'
+import { api, useStore, pages, notify, loadDetail } from './store'
 import {
   type Task,
   type Detail,
@@ -83,6 +83,10 @@ function closeScan() {
   scanning.value = false
 }
 async function scan() {
+  if (pages) {
+    await resolveScan('demo-bus')
+    return
+  }
   matches.value = []
   scanError.value = ''
   if (native) {
@@ -135,7 +139,11 @@ async function resolveScan(value: string) {
   code.value = value
   scanError.value = ''
   try {
-    matches.value = (await api.post('/scan', { code: value })).data
+    const response = await api.post('/scan', { code: value, ...(pages && {taskId:trip.value?.id}) })
+    if (pages && response.data.demoCode) {
+      code.value = response.data.demoCode
+      matches.value = response.data.matches
+    } else matches.value = response.data
     if (!matches.value.length) notify('该车没有分派给你的待认定任务')
     else if (trip.value && !matches.value.some((t) => t.id === trip.value?.id)) {
       matches.value = []
@@ -169,7 +177,7 @@ let locTimer = 0,
   refreshTimer = 0,
   sending = false,
   serial = 0
-const queueKey = (id: number) => 'pending:' + store.user?.id + ':' + id
+const queueKey = (id: number) => (pages ? 'school-bus:demo:' + day() : '') + 'pending:' + store.user?.id + ':' + id
 function buffer(id: number): Fix[] {
   return JSON.parse(localStorage.getItem(queueKey(id)) || '[]')
 }
@@ -388,7 +396,7 @@ onBeforeUnmount(() => {
     <main v-if="page === 'home'">
       <div class="row mb-4">
         <h1>我的任务</h1>
-        <button class="primary ml-auto" @click="scan"><ScanLine />扫码认定</button>
+        <button class="primary ml-auto" @click="scan"><ScanLine />{{pages?'模拟扫码认定':'扫码认定'}}</button>
       </div>
       <div class="row mb-3">
         <input type="date" aria-label="计划日期" v-model="date" /><select v-model="status">
@@ -450,7 +458,7 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="msg" class="muted mt-2">{{ msg }}</p>
       <button v-if="trip.status === '已分派'" class="primary w-full mt-4" @click="scan">
-        <ScanLine />扫描车码认定
+        <ScanLine />{{pages?'模拟扫车码认定':'扫描车码认定'}}
       </button>
       <div v-if="trip.status === '已认定'" class="my-4 grid gap-3">
         <button class="primary" :disabled="busy" @click="start(false)"><Navigation />定位并发车</button>
@@ -473,7 +481,7 @@ onBeforeUnmount(() => {
     </main>
     <main v-else-if="page === 'ai'">
       <h1>AI 查询</h1>
-      <p class="muted my-3">查询你本人的接送任务</p>
+      <p class="muted my-3">{{pages?'本地演示 · 按日期和状态查询本人的示例班次':'查询你本人的接送任务'}}</p>
       <div class="grid gap-2">
         <button v-for="p in prompts" @click="ask(p)" class="outlineBtn">{{ p }}</button>
       </div>

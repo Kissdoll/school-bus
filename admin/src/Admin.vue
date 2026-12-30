@@ -20,7 +20,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-vue-next'
-import { useStore, notify, api } from './store'
+import { useStore, driverLink, pages, notify, api } from './store'
 import { duties, day, dateTime, clock, states, type Task } from '../../shared/model'
 import BusMap from './BusMap.vue'
 import Pager from './Pager.vue'
@@ -181,7 +181,7 @@ function clearFilters() {
         </template>
       </nav>
       <footer>
-        <a href="/driver" target="_blank"><Smartphone />司机端预览<ArrowUpRight class="ml-auto" /></a
+        <a :href="driverLink" target="_blank"><Smartphone />司机端预览<ArrowUpRight class="ml-auto" /></a
         ><button @click="store.logout"><LogOut />退出登录</button>
       </footer>
     </aside>
@@ -189,7 +189,7 @@ function clearFilters() {
       <header>
         <span>校车接送任务管理系统</span><ChevronRight /><b>{{ title }}</b>
         <div class="ml-auto flex items-center gap-5">
-          <span v-if="store.demo" class="sample">演示环境</span
+          <span v-if="store.demo" class="sample">{{ pages ? '本地演示 · 仅本浏览器可见' : '演示环境' }}</span
           ><button class="relative" aria-label="打开告警" @click="router.push('/alerts?pending=1')">
             <Bell /><i v-if="alarms.length"></i>
           </button>

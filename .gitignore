@@ -1,5 +1,6 @@
 node_modules/
 admin/dist/
+pages-dist/
 driver/unpackage/
 driver/.hbuilderx/
 .env

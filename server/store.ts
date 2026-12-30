@@ -1,16 +1,12 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import type { SQLInputValue } from 'node:sqlite'
+import { connect } from './platform.ts'
+export { hash, correct, token } from './platform.ts'
 import { planLocal } from './routing.ts'
 import { demo, requireThat, off } from './config.ts'
 import { resourceCode, prefixes, taskPrefix } from '../shared/model.ts'
 import type { Task, Profile, Detail, Line } from '../shared/model.ts'
 
-mkdirSync('data', { recursive: true })
-export const db = new DatabaseSync(
-  process.env.BUS_TEST === '1' ? ':memory:' : demo ? 'data/demo.sqlite' : 'data/bus.sqlite',
-)
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000')
+export const db = connect(demo)
 export const run = (sql: string, ...args: SQLInputValue[]) => db.prepare(sql).run(...args)
 export const all = <T = any>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[]
 export const one = <T = any>(sql: string, ...args: SQLInputValue[]) =>
@@ -143,13 +139,6 @@ export function newTaskCode(start: number) {
   const seq = last ? Number(last.code.slice(-4)) + 1 : 1
   requireThat(seq <= 9999, '当日任务编号已满')
   return prefix + String(seq).padStart(4, '0')
-}
-export const token = () => randomBytes(24).toString('hex')
-export function hash(password: string, salt = token()) {
-  return salt + ':' + scryptSync(password, salt, 32).toString('hex')
-}
-export function correct(pass: string, stored: string) {
-  return timingSafeEqual(Buffer.from(hash(pass, stored.split(':')[0])), Buffer.from(stored))
 }
 export const profileSQL = `SELECT a.id,a.username,a.role,a.driverId,COALESCE(d.name,'调度管理员') name FROM accounts a LEFT JOIN drivers d ON a.driverId=d.id`
 export const activeSQL = "(a.role='admin' OR d.active=1)"
